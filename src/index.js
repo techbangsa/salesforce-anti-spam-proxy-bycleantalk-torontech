@@ -1,0 +1,42 @@
+const express = require('express');
+const cors = require('cors');
+const dotenv = require('dotenv');
+const webhookRoutes = require('./routes/webhook');
+
+dotenv.config();
+
+const app = express();
+const port = process.env.PORT || 3000;
+
+// CORS configuration - allow Shopify storefront origins
+const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
+
+app.use(cors({
+  origin: function (origin, callback) {
+    // Allow requests with no origin (curl, server-to-server, etc.)
+    if (!origin) return callback(null, true);
+    if (allowedOrigins.includes(origin)) {
+      return callback(null, true);
+    }
+    return callback(new Error('Not allowed by CORS'));
+  },
+  methods: ['GET', 'POST'],
+  allowedHeaders: ['Content-Type'],
+}));
+
+app.use(express.urlencoded({ extended: true }));
+app.use(express.json());
+
+// Routes
+app.get("/", (req, res) => {
+  res.send("Salesforce Proxy API running 🚀");
+});
+
+// Use the webhook routes
+app.use('/api/webhook', webhookRoutes);
+
+app.listen(port, () => {
+  console.log(`EXPRESS API IS RUNNING ON PORT ${port}`);
+});
+
+module.exports = app;
