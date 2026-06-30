@@ -2,14 +2,20 @@ const express = require('express');
 const cors = require('cors');
 const dotenv = require('dotenv');
 const webhookRoutes = require('./routes/webhook');
+const { tenants } = require('./config/tenants');
 
 dotenv.config();
 
 const app = express();
 const port = process.env.PORT || 3000;
 
-// CORS configuration - allow Shopify storefront origins
-const allowedOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
+// CORS configuration - allow Shopify storefront origins.
+// Sources, deduplicated:
+//   1. ALLOWED_ORIGINS env var (comma-separated)
+//   2. Every tenant's configured `origins` (keeps CORS in sync with tenant resolution)
+const envOrigins = (process.env.ALLOWED_ORIGINS || '').split(',').map(o => o.trim()).filter(Boolean);
+const tenantOrigins = Object.values(tenants).flatMap(t => t.origins || []);
+const allowedOrigins = [...new Set([...envOrigins, ...tenantOrigins])];
 
 app.use(cors({
   origin: function (origin, callback) {
